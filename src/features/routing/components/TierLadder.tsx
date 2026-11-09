@@ -8,7 +8,7 @@ import type {
   RoutingDropTarget,
   RoutingMember,
 } from '@/types/routing';
-import { activeCooldownSeconds, canStepMember, tierIndexOf } from '../logic';
+import { activeCooldownSeconds, canStepMember, orderTierMembers, tierIndexOf } from '../logic';
 import { useDragAutoScroll } from '../useDragAutoScroll';
 import { MemberCard } from './MemberCard';
 import styles from '../RoutingPage.module.scss';
@@ -147,7 +147,11 @@ export function TierLadder({
         const route = routeByTier.get(tier.id);
         const routeMembers = new Map(route?.members.map((member) => [member.key, member]));
         const target: RoutingDropTarget = { kind: 'tier', tierId: tier.id };
-        const tierMembers = tier.memberKeys.flatMap((key) => members.get(key) ?? []);
+        const tierMembers = orderTierMembers(
+          tier.memberKeys.flatMap((key) => members.get(key) ?? []),
+          routeMembers,
+          draft.settings.strategy
+        );
         const priority = priorities[tier.memberKeys[0]] ?? 0;
         const originals = new Set(tierMembers.map((member) => member.priority));
         const original = originals.size === 1 ? [...originals][0] : null;

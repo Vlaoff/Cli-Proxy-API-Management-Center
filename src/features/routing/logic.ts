@@ -460,6 +460,32 @@ function rankBySoonestReset(members: RouteMember[], byKey: ReadonlyMap<string, R
 }
 
 /**
+ * Under soonest-reset a tier reads as one line per provider, its next credential first; the
+ * order inside a tier carries no meaning for CPA, so only the display changes.
+ */
+export function orderTierMembers(
+  members: readonly RoutingMember[],
+  routes: ReadonlyMap<string, RouteMember>,
+  strategy: RoutingStrategy
+): RoutingMember[] {
+  if (strategy !== 'soonest-reset') return [...members];
+  const firstSeen = new Map<string, number>();
+  members.forEach((member, index) => {
+    if (!firstSeen.has(member.family)) firstSeen.set(member.family, index);
+  });
+  const rankOf = (member: RoutingMember) => routes.get(member.key)?.rank ?? Infinity;
+  return members
+    .map((member, index) => ({ member, index }))
+    .sort(
+      (a, b) =>
+        (firstSeen.get(a.member.family) ?? 0) - (firstSeen.get(b.member.family) ?? 0) ||
+        rankOf(a.member) - rankOf(b.member) ||
+        a.index - b.index
+    )
+    .map(({ member }) => member);
+}
+
+/**
  * Where a request goes under the draft: the first tier with a member able to serve takes it,
  * tiers above it are skipped (no such model, or cooling down), tiers below wait.
  */

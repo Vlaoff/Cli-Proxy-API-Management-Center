@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import { draftFromBoard, resolveRoute } from '../src/features/routing/logic';
+import { draftFromBoard, orderTierMembers, resolveRoute } from '../src/features/routing/logic';
 import { parseRoutingStrategy } from '../src/hooks/useVisualConfig';
 import { normalizeAuthFilesResponse } from '../src/services/api/authFiles';
 import { buildRoutingBoard, readRoutingSettings } from '../src/services/api/routing';
@@ -47,6 +47,23 @@ describe('soonest-reset routing', () => {
       'cred:claude-late.json': [3, null],
       'cred:codex.json': [1, null],
     });
+  });
+
+  test('shows each provider as one line, its next credential first', () => {
+    const board = buildRoutingBoard(RAW, FILES);
+    const draft = draftFromBoard(board);
+    const preview = resolveRoute(board, draft, { channels: {}, credentials: {} }, null, 0);
+    const routes = new Map(preview.tiers[0].members.map((member) => [member.key, member]));
+    const members = draft.tiers[0].memberKeys.map((key) =>
+      board.members.find((member) => member.key === key)!
+    );
+    expect(orderTierMembers(members, routes, 'soonest-reset').map((member) => member.key)).toEqual([
+      'cred:claude-fresh.json',
+      'cred:claude-soon.json',
+      'cred:claude-late.json',
+      'cred:codex.json',
+    ]);
+    expect(orderTierMembers(members, routes, 'round-robin')).toEqual(members);
   });
 
   test('other strategies carry no rank', () => {
