@@ -7,6 +7,16 @@ export function formatRoutingDuration(t: TFunction, seconds: number): string {
   return t('routing.duration_hours', { count: Math.ceil(seconds / 3600) });
 }
 
+export function formatRoutingResetDate(ms: number, locale: string): string {
+  return new Intl.DateTimeFormat(locale, {
+    weekday: 'short',
+    day: 'numeric',
+    month: 'short',
+    hour: '2-digit',
+    minute: '2-digit',
+  }).format(ms);
+}
+
 export const SETTING_LABEL_KEYS: Record<keyof RoutingSettings, string> = {
   strategy: 'routing.strategy_label',
   sessionAffinity: 'routing.affinity_label',

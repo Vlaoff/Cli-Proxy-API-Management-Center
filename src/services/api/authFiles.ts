@@ -5,7 +5,7 @@
 import { apiClient } from './client';
 import { getConfigValue, guardConfigConnection } from './configValue';
 import { isRecord } from '@/utils/helpers';
-import type { AuthFilesResponse } from '@/types/authFile';
+import type { AuthFilesResponse, AuthFileUsageWindow } from '@/types/authFile';
 import type { OAuthModelAliasEntry } from '@/types';
 import { normalizeOAuthProviderKey } from '@/utils/providerKeys';
 import { getQuotaCacheKey } from '@/utils/quota/identity';
@@ -260,6 +260,17 @@ const readBooleanField = (value: unknown): boolean | undefined => {
   return undefined;
 };
 
+/** `quota_reset_at` / `quota_used_percent`, sent by backends that run the soonest-reset strategy. */
+const readUsageWindow = (entry: AuthFileEntry): AuthFileUsageWindow | undefined => {
+  const resetAtMs = Date.parse(readTextField(entry, 'quota_reset_at'));
+  if (!Number.isFinite(resetAtMs)) return undefined;
+  const used = entry['quota_used_percent'];
+  return {
+    resetAtMs,
+    usedPercent: typeof used === 'number' && Number.isFinite(used) ? used : null,
+  };
+};
+
 /**
  * Normalize backend kebab/snake_case fields into AuthFileItem camelCase fields.
  * Preserve raw fields for quota resolvers that read plan_type, id_token,
@@ -293,6 +304,7 @@ const normalizeAuthFileEntry = (
     siwcBound: entry.siwc_bound === true,
     siwcExpiresAt: readTextField(entry, 'siwc_expires_at') || undefined,
     cooldownSnapshot: normalizeAuthFileCooldowns(entry.cooldowns, observedAt, receivedAtMs),
+    usageWindow: readUsageWindow(entry),
     runtimeOnly: readRuntimeOnlyField(entry),
     authIndex: normalizeRecentRequestAuthIndex(entry['auth_index'] ?? entry.authIndex),
     ...(supportsQuota !== undefined ? { supportsQuota } : {}),

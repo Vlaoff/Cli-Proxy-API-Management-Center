@@ -434,6 +434,32 @@ const memberUnits = (
 };
 
 /**
+ * Mirrors CPA's soonest-reset selector inside the active tier. A request only competes with
+ * credentials of its own provider, so each provider gets its own line: a credential whose reset
+ * the hub has not seen goes first, then the earliest reset, ties in credential name order.
+ */
+function rankBySoonestReset(members: RouteMember[], byKey: ReadonlyMap<string, RoutingMember>) {
+  const lines = new Map<string, { route: RouteMember; member: RoutingMember }[]>();
+  for (const route of members) {
+    const member = byKey.get(route.key);
+    if (route.state !== 'serving' || !member) continue;
+    lines.set(member.family, [...(lines.get(member.family) ?? []), { route, member }]);
+  }
+  const resetOf = (member: RoutingMember) => member.usageWindow?.resetAtMs ?? -Infinity;
+  const nameOf = (member: RoutingMember) =>
+    member.location.kind === 'credential' ? member.location.name : member.key;
+  for (const line of lines.values()) {
+    line.sort(
+      (a, b) =>
+        resetOf(a.member) - resetOf(b.member) || nameOf(a.member).localeCompare(nameOf(b.member))
+    );
+    line.forEach(({ route }, index) => {
+      route.rank = index + 1;
+    });
+  }
+}
+
+/**
  * Where a request goes under the draft: the first tier with a member able to serve takes it,
  * tiers above it are skipped (no such model, or cooling down), tiers below wait.
  */
@@ -467,7 +493,7 @@ export function resolveRoute(
           state = 'serving';
         } else state = 'excluded';
       }
-      return [{ key, state, share: null }];
+      return [{ key, state, share: null, rank: null }];
     });
 
     const total = [...units.values()].reduce((sum, value) => sum + value, 0);
@@ -479,7 +505,8 @@ export function resolveRoute(
     if (!hasActive && total > 0) {
       state = 'active';
       hasActive = true;
-      if (strategy !== 'fill-first') {
+      if (strategy === 'soonest-reset') rankBySoonestReset(members, byKey);
+      else if (strategy !== 'fill-first') {
         for (const member of members) {
           const value = units.get(member.key);
           if (value !== undefined) member.share = Math.round((value / total) * 1000) / 10;

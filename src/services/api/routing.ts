@@ -99,6 +99,7 @@ export function normalizeRoutingStrategy(value: unknown): RoutingStrategy {
     return 'weighted-round-robin';
   }
   if (['fill-first', 'fillfirst', 'ff'].includes(text)) return 'fill-first';
+  if (['soonest-reset', 'soonestreset'].includes(text)) return 'soonest-reset';
   // CPA runs an unrecognised strategy as round-robin.
   return 'round-robin';
 }
@@ -157,6 +158,7 @@ function keyMembers(raw: unknown, family: RoutingKeyFamily): RoutingMember[] {
             : { type: 'channel', channel: KEY_FAMILY_CHANNELS[family] },
         unavailable: false,
         cooldowns: null,
+        usageWindow: null,
         location: { kind: 'apiKey', family, groupIndex, keyIndex, apiKey },
       });
     });
@@ -192,6 +194,7 @@ function compatMembers(raw: unknown): RoutingMember[] {
       modelSource: models.length > 0 ? { type: 'list', models } : { type: 'none' },
       unavailable: false,
       cooldowns: null,
+      usageWindow: null,
       location: { kind: 'compat', groupIndex, name },
     });
   });
@@ -227,6 +230,7 @@ function credentialMember(file: AuthFileItem): RoutingMember | null {
     modelSource: { type: 'credential', name },
     unavailable: file.unavailable === true,
     cooldowns: file.cooldownSnapshot ?? null,
+    usageWindow: file.usageWindow ?? null,
     location: { kind: 'credential', name },
   };
 }

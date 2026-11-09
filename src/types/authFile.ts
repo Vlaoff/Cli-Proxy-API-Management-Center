@@ -81,7 +81,16 @@ export interface AuthFileItem {
   recentRequests?: RecentRequestBucket[];
   /** Absent on older servers. Never interpreted as credential health. */
   cooldownSnapshot?: AuthFileCooldownSnapshot;
+  /** Absent unless the backend runs the soonest-reset strategy and has seen a future reset. */
+  usageWindow?: AuthFileUsageWindow;
   [key: string]: unknown;
+}
+
+/** The credential's longest usage window, as the soonest-reset strategy ranks it. */
+export interface AuthFileUsageWindow {
+  resetAtMs: number;
+  /** 0-100, null when the provider does not report usage. */
+  usedPercent: number | null;
 }
 
 export interface AuthFilesResponse {

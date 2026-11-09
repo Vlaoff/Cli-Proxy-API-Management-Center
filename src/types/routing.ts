@@ -6,7 +6,7 @@
  * that order made explicit for every config API key, OpenAI-compatible provider and credential.
  */
 
-import type { AuthFileCooldownSnapshot } from './authFile';
+import type { AuthFileCooldownSnapshot, AuthFileUsageWindow } from './authFile';
 import type { RoutingStrategy } from './visualConfig';
 
 export type { RoutingStrategy };
@@ -15,6 +15,7 @@ export const ROUTING_STRATEGIES: readonly RoutingStrategy[] = [
   'round-robin',
   'weighted-round-robin',
   'fill-first',
+  'soonest-reset',
 ];
 
 /** v8 `api-keys.<family>` lists whose keys schedule one by one. */
@@ -86,6 +87,8 @@ export interface RoutingMember {
   /** Credentials only. */
   unavailable: boolean;
   cooldowns: AuthFileCooldownSnapshot | null;
+  /** Credentials only: the window soonest-reset ranks by, when the hub has seen one. */
+  usageWindow: AuthFileUsageWindow | null;
   location: RoutingMemberLocation;
 }
 
@@ -153,6 +156,8 @@ export interface RouteMember {
   state: RouteMemberState;
   /** Share of the tier's traffic in percent; null when the strategy has no fixed split. */
   share: number | null;
+  /** Soonest-reset only: place in its provider's line, 1 takes the next new session. */
+  rank: number | null;
 }
 
 export interface RouteTier {

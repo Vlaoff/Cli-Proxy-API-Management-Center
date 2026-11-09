@@ -6,7 +6,7 @@ import type { ProviderBrand } from '@/features/providers/types';
 import { getAuthFileIcon } from '@/features/authFiles/constants';
 import type { ResolvedTheme } from '@/types';
 import type { RouteMember, RoutingMember, RoutingStrategy } from '@/types/routing';
-import { formatRoutingDuration } from '../format';
+import { formatRoutingDuration, formatRoutingResetDate } from '../format';
 import styles from './MemberCard.module.scss';
 
 const FAMILY_BRANDS: Record<string, ProviderBrand> = {
@@ -58,7 +58,7 @@ export function MemberCard({
   onStep,
   onEditWeights,
 }: MemberCardProps) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const [menuOpen, setMenuOpen] = useState(false);
   const menuId = useId();
   const rootRef = useRef<HTMLDivElement>(null);
@@ -151,9 +151,36 @@ export function MemberCard({
     state !== 'excluded';
   const muted = state === 'disabled' || state === 'ineligible';
 
+  // Soonest-reset has no split to show: the card says where it stands in its provider's line
+  // and the reset that puts it there.
+  const soonestReset = strategy === 'soonest-reset';
+  const rank = soonestReset ? (route?.rank ?? null) : null;
+  const usage = member.usageWindow;
+  let windowText = '';
+  if (soonestReset && member.kind === 'credential') {
+    const date = usage ? formatRoutingResetDate(usage.resetAtMs, i18n.language) : '';
+    if (!usage) windowText = t('routing.window_unknown');
+    else if (usage.usedPercent === null) windowText = t('routing.window_resets', { date });
+    else {
+      windowText = t('routing.window_resets_used', { date, used: Math.round(usage.usedPercent) });
+    }
+  }
+  const rankLabel =
+    rank === null
+      ? ''
+      : rank === 1
+        ? t('routing.rank_next')
+        : t('routing.rank_position', { position: rank });
+  const rankHint =
+    rank === null
+      ? ''
+      : rank === 1
+        ? t('routing.rank_next_hint')
+        : t('routing.rank_position_hint', { position: rank });
+
   const className = [
     styles.card,
-    route?.share !== null && route?.share !== undefined ? styles.serving : '',
+    (route?.share !== null && route?.share !== undefined) || rank === 1 ? styles.serving : '',
     muted ? styles.muted : '',
     dragging ? styles.dragging : '',
     member.locked ? styles.locked : '',
@@ -165,6 +192,8 @@ export function MemberCard({
     member.name,
     member.detail,
     state === 'ineligible' ? t('routing.state_ineligible') : '',
+    windowText,
+    rankHint,
     showNoRuntimeState ? t('routing.no_runtime_state') : '',
   ]
     .filter(Boolean)
@@ -216,10 +245,17 @@ export function MemberCard({
             </span>
           ) : null}
         </span>
+        {windowText ? <span className={styles.kind}>{windowText}</span> : null}
       </span>
 
       {route?.share !== null && route?.share !== undefined ? (
         <span className={styles.share}>{t('routing.share', { share: route.share })}</span>
+      ) : null}
+      {rank !== null ? (
+        <span className={rank === 1 ? styles.share : styles.rank} title={rankHint}>
+          {rankLabel}
+          <span className={styles.srOnly}>{` ${rankHint}`}</span>
+        </span>
       ) : null}
       {chip ? <span className={styles.chip}>{chip}</span> : null}
 
