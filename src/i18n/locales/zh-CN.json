@@ -1697,7 +1697,7 @@
     "strategy_round_robin_desc": "同层每个凭据轮流接收请求。",
     "strategy_weighted_round_robin_desc": "同层按权重比例分配请求。",
     "strategy_fill_first_desc": "同层先用满一个凭据，不可用时再换下一个。",
-    "strategy_soonest_reset_desc": "每个新会话交给用量窗口最早重置的凭证（Claude 按周，Codex 取最长窗口），让即将过期的额度先被用掉。尚未得知重置时间的凭证会先被尝试。每个提供商单独排队。",
+    "strategy_soonest_reset_desc": "每个新会话交给用量窗口最早重置的凭证（Claude 按周，Codex 取最长窗口），让即将过期的额度先被用掉。尚未得知重置时间的凭证会先被尝试。用量已耗尽的凭证排在最后。每个提供商单独排队。",
     "rank_next": "下一个",
     "rank_position": "第 {{position}} 位",
     "rank_next_hint": "该提供商的下一个新会话将使用它",

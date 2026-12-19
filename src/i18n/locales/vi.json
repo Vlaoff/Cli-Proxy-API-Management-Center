@@ -1654,7 +1654,7 @@
     "strategy_round_robin_desc": "Mỗi thông tin xác thực trong tầng lần lượt nhận yêu cầu.",
     "strategy_weighted_round_robin_desc": "Yêu cầu được chia trong tầng theo trọng số.",
     "strategy_fill_first_desc": "Một thông tin xác thực nhận hết cho đến khi không khả dụng, rồi đến cái tiếp theo.",
-    "strategy_soonest_reset_desc": "Mỗi phiên mới được chuyển đến thông tin xác thực có cửa sổ sử dụng đặt lại sớm nhất (Claude theo tuần, Codex theo cửa sổ dài nhất), để hạn mức sắp hết hạn được dùng trước. Thông tin xác thực chưa biết thời điểm đặt lại sẽ được thử trước. Mỗi nhà cung cấp có hàng đợi riêng.",
+    "strategy_soonest_reset_desc": "Mỗi phiên mới được chuyển đến thông tin xác thực có cửa sổ sử dụng đặt lại sớm nhất (Claude theo tuần, Codex theo cửa sổ dài nhất), để hạn mức sắp hết hạn được dùng trước. Thông tin xác thực chưa biết thời điểm đặt lại sẽ được thử trước. Thông tin xác thực đã hết hạn mức được dùng sau cùng. Mỗi nhà cung cấp có hàng đợi riêng.",
     "rank_next": "Tiếp theo",
     "rank_position": "#{{position}}",
     "rank_next_hint": "Nhận phiên mới tiếp theo của nhà cung cấp này",

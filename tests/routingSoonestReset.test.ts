@@ -49,6 +49,17 @@ describe('soonest-reset routing', () => {
     });
   });
 
+  test('ranks a credential with no usage left last, even when it resets first', () => {
+    const board = buildRoutingBoard(RAW, [
+      { name: 'a-spent.json', type: 'codex', usageWindow: { resetAtMs: HOUR, usedPercent: 100 } },
+      { name: 'b-left.json', type: 'codex', usageWindow: { resetAtMs: 2 * HOUR, usedPercent: 28 } },
+    ]);
+    const draft = draftFromBoard(board);
+    const preview = resolveRoute(board, draft, { channels: {}, credentials: {} }, null, 0);
+    const ranks = Object.fromEntries(preview.tiers[0].members.map(({ key, rank }) => [key, rank]));
+    expect(ranks).toEqual({ 'cred:b-left.json': 1, 'cred:a-spent.json': 2 });
+  });
+
   test('shows each provider as one line, its next credential first', () => {
     const board = buildRoutingBoard(RAW, FILES);
     const draft = draftFromBoard(board);

@@ -436,7 +436,8 @@ const memberUnits = (
 /**
  * Mirrors CPA's soonest-reset selector inside the active tier. A request only competes with
  * credentials of its own provider, so each provider gets its own line: a credential whose reset
- * the hub has not seen goes first, then the earliest reset, ties in credential name order.
+ * the hub has not seen goes first, then the earliest reset, ties in credential name order. One
+ * whose usage is spent goes last: it would run on paid credits, or be refused.
  */
 function rankBySoonestReset(members: RouteMember[], byKey: ReadonlyMap<string, RoutingMember>) {
   const lines = new Map<string, { route: RouteMember; member: RoutingMember }[]>();
@@ -446,12 +447,15 @@ function rankBySoonestReset(members: RouteMember[], byKey: ReadonlyMap<string, R
     lines.set(member.family, [...(lines.get(member.family) ?? []), { route, member }]);
   }
   const resetOf = (member: RoutingMember) => member.usageWindow?.resetAtMs ?? -Infinity;
+  const isSpent = (member: RoutingMember) => (member.usageWindow?.usedPercent ?? 0) >= 100;
   const nameOf = (member: RoutingMember) =>
     member.location.kind === 'credential' ? member.location.name : member.key;
   for (const line of lines.values()) {
     line.sort(
       (a, b) =>
-        resetOf(a.member) - resetOf(b.member) || nameOf(a.member).localeCompare(nameOf(b.member))
+        Number(isSpent(a.member)) - Number(isSpent(b.member)) ||
+        resetOf(a.member) - resetOf(b.member) ||
+        nameOf(a.member).localeCompare(nameOf(b.member))
     );
     line.forEach(({ route }, index) => {
       route.rank = index + 1;

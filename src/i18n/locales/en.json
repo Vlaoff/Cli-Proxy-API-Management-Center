@@ -1698,7 +1698,7 @@
     "strategy_round_robin_desc": "Each credential in the tier takes requests in turn.",
     "strategy_weighted_round_robin_desc": "Requests are split across the tier by weight.",
     "strategy_fill_first_desc": "One credential takes everything until it is unavailable, then the next.",
-    "strategy_soonest_reset_desc": "Each new session goes to the credential whose usage window resets soonest (Claude weekly, Codex longest window), so quota that would expire unused is spent first. A credential whose reset is not known yet is tried first. Each provider has its own line.",
+    "strategy_soonest_reset_desc": "Each new session goes to the credential whose usage window resets soonest (Claude weekly, Codex longest window), so quota that would expire unused is spent first. A credential whose reset is not known yet is tried first. One with no usage left goes last. Each provider has its own line.",
     "rank_next": "Next",
     "rank_position": "#{{position}}",
     "rank_next_hint": "Takes the next new session for this provider",

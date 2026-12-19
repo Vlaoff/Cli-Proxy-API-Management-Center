@@ -1698,7 +1698,7 @@
     "strategy_round_robin_desc": "Katmandaki her kimlik sırayla istek alır.",
     "strategy_weighted_round_robin_desc": "İstekler katman içinde ağırlığa göre bölünür.",
     "strategy_fill_first_desc": "Bir kimlik kullanılamaz olana kadar her şeyi alır, sonra sıradakine geçilir.",
-    "strategy_soonest_reset_desc": "Her yeni oturum, kullanım penceresi en erken sıfırlanan kimlik bilgisine gider (Claude haftalık, Codex en uzun pencere); böylece kullanılmadan sona erecek kota önce harcanır. Sıfırlanma zamanı henüz bilinmeyen kimlik bilgisi önce denenir. Her sağlayıcının kendi sırası vardır.",
+    "strategy_soonest_reset_desc": "Her yeni oturum, kullanım penceresi en erken sıfırlanan kimlik bilgisine gider (Claude haftalık, Codex en uzun pencere); böylece kullanılmadan sona erecek kota önce harcanır. Sıfırlanma zamanı henüz bilinmeyen kimlik bilgisi önce denenir. Kotası tükenen kimlik bilgisi en sona kalır. Her sağlayıcının kendi sırası vardır.",
     "rank_next": "Sıradaki",
     "rank_position": "#{{position}}",
     "rank_next_hint": "Bu sağlayıcının sıradaki yeni oturumunu alır",
