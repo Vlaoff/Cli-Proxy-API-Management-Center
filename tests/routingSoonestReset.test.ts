@@ -60,6 +60,26 @@ describe('soonest-reset routing', () => {
     expect(ranks).toEqual({ 'cred:b-left.json': 1, 'cred:a-spent.json': 2 });
   });
 
+  test('a standby credential with usage left comes before a spent preferred one', () => {
+    const rank = (usedPercent: number) => {
+      const board = buildRoutingBoard(RAW, [
+        { name: 'a.json', type: 'codex', usageWindow: { resetAtMs: HOUR, usedPercent } },
+        {
+          name: 'b.json',
+          type: 'codex',
+          priority: -10,
+          usageWindow: { resetAtMs: 2 * HOUR, usedPercent: 13 },
+        },
+      ]);
+      const catalog = { channels: {}, credentials: {} };
+      return resolveRoute(board, draftFromBoard(board), catalog, null, 0).tiers.map(
+        (tier) => tier.members[0].rank
+      );
+    };
+    expect(rank(100)).toEqual([2, 1]);
+    expect(rank(40)).toEqual([1, null]);
+  });
+
   test('shows each provider as one line, its next credential first', () => {
     const board = buildRoutingBoard(RAW, FILES);
     const draft = draftFromBoard(board);

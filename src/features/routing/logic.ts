@@ -434,22 +434,32 @@ const memberUnits = (
 };
 
 /**
- * Mirrors CPA's soonest-reset selector inside the active tier. A request only competes with
- * credentials of its own provider, so each provider gets its own line: a credential whose reset
- * the hub has not seen goes first, then the earliest reset, ties in credential name order. One
- * whose usage is spent goes last: it would run on paid credits, or be refused.
+ * Mirrors CPA's soonest-reset selector. A request only competes with credentials of its own
+ * provider, so each provider gets its own line: a credential whose reset the hub has not seen goes
+ * first, then the earliest reset, ties in credential name order. One whose usage is spent goes
+ * last: it would run on paid credits, or be refused. That holds across tiers too, so a standby
+ * credential with usage left joins the line ahead of the spent ones above it.
  */
-function rankBySoonestReset(members: RouteMember[], byKey: ReadonlyMap<string, RoutingMember>) {
-  const lines = new Map<string, { route: RouteMember; member: RoutingMember }[]>();
-  for (const route of members) {
-    const member = byKey.get(route.key);
-    if (route.state !== 'serving' || !member) continue;
-    lines.set(member.family, [...(lines.get(member.family) ?? []), { route, member }]);
-  }
-  const resetOf = (member: RoutingMember) => member.usageWindow?.resetAtMs ?? -Infinity;
+function rankBySoonestReset(tiers: RouteTier[], byKey: ReadonlyMap<string, RoutingMember>) {
   const isSpent = (member: RoutingMember) => (member.usageWindow?.usedPercent ?? 0) >= 100;
+  const resetOf = (member: RoutingMember) => member.usageWindow?.resetAtMs ?? -Infinity;
   const nameOf = (member: RoutingMember) =>
     member.location.kind === 'credential' ? member.location.name : member.key;
+  const lines = new Map<string, { route: RouteMember; member: RoutingMember }[]>();
+  for (const tier of tiers) {
+    if (tier.state !== 'active' && tier.state !== 'standby') continue;
+    // Lines as the tiers above left them: peers of one tier must not hide each other.
+    const above = new Map(lines);
+    for (const route of tier.members) {
+      const member = byKey.get(route.key);
+      if (route.state !== 'serving' || !member) continue;
+      const line = above.get(member.family);
+      const joins =
+        tier.state === 'active' ||
+        (line?.every((entry) => isSpent(entry.member)) && !isSpent(member));
+      if (joins) lines.set(member.family, [...(lines.get(member.family) ?? []), { route, member }]);
+    }
+  }
   for (const line of lines.values()) {
     line.sort(
       (a, b) =>
@@ -535,8 +545,7 @@ export function resolveRoute(
     if (!hasActive && total > 0) {
       state = 'active';
       hasActive = true;
-      if (strategy === 'soonest-reset') rankBySoonestReset(members, byKey);
-      else if (strategy !== 'fill-first') {
+      if (strategy !== 'soonest-reset' && strategy !== 'fill-first') {
         for (const member of members) {
           const value = units.get(member.key);
           if (value !== undefined) member.share = Math.round((value / total) * 1000) / 10;
@@ -549,6 +558,7 @@ export function resolveRoute(
     else state = 'skipped';
     return { tierId: tier.id, state, members };
   });
+  if (strategy === 'soonest-reset') rankBySoonestReset(tiers, byKey);
   return { tiers, hasActive };
 }
 
